@@ -1,0 +1,50 @@
+from google import genai
+import os
+from dotenv import load_dotenv
+import json
+
+load_dotenv()
+client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+
+question = "What is RAG in GenAI?"
+
+prompts = {
+    "1. Zero-shot": question,
+    
+    "2. Few-shot": f"""Q: What is API? A: Interface for software to communicate.
+Q: What is LLM? A: AI model trained on text to predict next word.
+Q: {question} A:""",
+    
+    "3. Role-based": f"""You are a Staff AI Engineer at Meta with 10 years experience. 
+Explain {question} to a new grad engineer joining your team. Be concise.""",
+    
+    "4. Chain-of-Thought": f"""{question} 
+Think step by step:
+1. First, define the problem RAG solves
+2. Then, explain how it works
+3. Finally, give a real example""",
+    
+    "5. JSON Output": f"""{question}. 
+Reply ONLY in valid JSON format with these exact keys: 
+"definition", "why_needed", "how_it_works", "real_example" """
+}
+
+for name, prompt in prompts.items():
+    print(f"\n{'='*60}")
+    print(f"{name}")
+    print(f"{'='*60}")
+    
+    response = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=prompt
+    )
+    
+    print(response.text)
+    
+    # JSON wala check kar ki valid hai ya nahi
+    if "JSON" in name:
+        try:
+            parsed = json.loads(response.text.strip().replace("```json","").replace("```",""))
+            print("\n✅ Valid JSON parsed successfully")
+        except:
+            print("\n❌ LLM ne galat JSON diya - ye bhi hota hai")
